@@ -68,8 +68,14 @@ if(isset($_GET['search']) && $_GET['search'] != ""){
 
 }else{
 
-    $totalPosts = $conn
-        ->query("SELECT COUNT(*) AS total FROM posts")
+    $countStmt = $conn->prepare(
+        "SELECT COUNT(*) AS total FROM posts"
+    );
+
+    $countStmt->execute();
+
+    $totalPosts = $countStmt
+        ->get_result()
         ->fetch_assoc()['total'];
 
     $stmt = $conn->prepare(
@@ -98,45 +104,34 @@ $totalPages = ceil($totalPosts / $limit);
 
 <?php require_once '../includes/header.php'; ?>
 
-<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2rem;">
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
     <h2>All Posts</h2>
-
-    <a href="create.php" class="btn">Create New Post</a>
+    <a href="create.php" class="btn">+ Create New Post</a>
 </div>
 
-<form method="GET" style="margin-bottom:2rem;display:flex;gap:10px;">
+<?php if(isset($_SESSION['error'])): ?>
+    <div class="message error">
+        <?php 
+        echo htmlspecialchars($_SESSION['error']);
+        unset($_SESSION['error']);
+        ?>
+    </div>
+<?php endif; ?>
 
+<form method="GET" class="search-form">
     <input
         type="text"
         name="search"
-        placeholder="Search by title or content..."
-        value="<?php echo isset($_GET['search']) ? htmlspecialchars($_GET['search']) : ''; ?>"
-        style="
-            flex:1;
-            padding:12px;
-            border:1px solid #ddd;
-            border-radius:8px;
-        ">
-
-    <button class="btn">
-        Search
-    </button>
-
-    <?php if(isset($_GET['search']) && $_GET['search'] != ""): ?>
-
-        <a href="view.php" class="btn btn-outline">
-            Clear
-        </a>
-
+        placeholder="Search posts by title or content..."
+        value="<?php echo isset($_GET['search']) ? htmlspecialchars($_GET['search']) : ''; ?>">
+    <button type="submit" class="btn">Search</button>
+    <?php if(isset($_GET['search']) && $_GET['search'] !== ""): ?>
+        <a href="view.php" class="btn btn-outline" style="padding: 0.625rem 1rem;">Clear</a>
     <?php endif; ?>
-    
-
 </form>
 
-<p class="post-meta">
-    Showing <strong><?php echo $totalPosts; ?></strong>
-    result<?php echo $totalPosts != 1 ? "s" : ""; ?>
-
+<p class="post-meta" style="margin-bottom: 1.75rem;">
+    Showing <strong><?php echo (int)$totalPosts; ?></strong> result<?php echo $totalPosts != 1 ? "s" : ""; ?>
     <?php if(!empty($search)): ?>
         for "<strong><?php echo htmlspecialchars($search); ?></strong>"
     <?php endif; ?>
@@ -144,87 +139,65 @@ $totalPages = ceil($totalPosts / $limit);
 
 <?php if($result->num_rows > 0): ?>
     <?php while($row = $result->fetch_assoc()): ?>
-        <div class="card">
-            <h3><?php echo htmlspecialchars($row['title']); ?></h3>
-            <div class="post-meta">
-                Posted on <?php echo date('F j, Y, g:i a', strtotime($row['created_at'])); ?>
+        <div class="card" style="padding: 1.25rem 1.5rem; margin-bottom: 1.25rem;">
+            <h3 style="margin-bottom: 0.25rem; font-size: 1.2rem;"><?php echo htmlspecialchars($row['title']); ?></h3>
+            <div class="post-meta" style="margin-bottom: 0.75rem; font-size: 0.825rem;">
+                Published on <?php echo date('F j, Y \a\t g:i a', strtotime($row['created_at'])); ?>
             </div>
             
-            <div style="margin-bottom: 1.5rem; white-space: pre-wrap;">
-                <?php echo htmlspecialchars($row['content']); ?>
-            </div>
+            <div class="post-content" style="margin-bottom: 0.85rem; white-space: normal; line-height: 1.6;"><?php echo nl2br(htmlspecialchars(trim($row['content']))); ?></div>
 
-            <div class="post-actions">
-                <a href="edit.php?id=<?php echo $row['id']; ?>" class="btn btn-outline" style="padding: 0.25rem 0.75rem; font-size: 0.875rem;">Edit</a>
-                <a href="delete.php?id=<?php echo $row['id']; ?>" class="btn btn-danger" style="padding: 0.25rem 0.75rem; font-size: 0.875rem;" onclick="return confirm('Are you sure you want to delete this post?');">Delete</a>
+            <div class="post-actions" style="margin-top: 0.85rem; padding-top: 0.75rem;">
+                <a href="edit.php?id=<?php echo $row['id']; ?>" class="btn btn-outline" style="padding: 0.35rem 0.85rem; font-size: 0.85rem;">Edit</a>
+                <?php if(isset($_SESSION['role']) && $_SESSION['role'] === 'admin'): ?>
+                    <a
+                        href="delete.php?id=<?php echo $row['id']; ?>"
+                        class="btn btn-danger"
+                        style="padding: 0.35rem 0.85rem; font-size: 0.85rem;"
+                        onclick="return confirm('Are you sure you want to permanently delete this post?');">
+                        Delete
+                    </a>
+                <?php endif; ?>
             </div>
         </div>
     <?php endwhile; ?>
 <?php else: ?>
-    <div class="card" style="text-align: center; padding: 3rem;">
-        <p class="post-meta">
+    <div class="card" style="text-align: center; padding: 3.5rem 2rem;">
+        <p class="post-meta" style="font-size: 1rem; margin-bottom: 1.5rem;">
             <?php
-
-            if(!empty($search))
+            if(!empty($search)) {
                 echo "No posts found for <strong>'".htmlspecialchars($search)."'</strong>.";
-            else
-                echo "No posts found.";
-
+            } else {
+                echo "No posts published yet.";
+            }
             ?>
-
         </p>
-        <a href="create.php" class="btn">Be the first to post!</a>
+        <?php if(empty($search)): ?>
+            <a href="create.php" class="btn">+ Publish Your First Post</a>
+        <?php else: ?>
+            <a href="view.php" class="btn btn-outline">View All Posts</a>
+        <?php endif; ?>
     </div>
 <?php endif; ?>
 
 <?php if($totalPages > 1): ?>
+    <div class="pagination" style="display: flex; justify-content: center; align-items: center; gap: 0.625rem; margin: 3.5rem auto 2rem; width: 100%; text-align: center; flex-wrap: wrap;">
+        <?php if($page > 1): ?>
+            <a class="page-link" href="?page=<?php echo $page - 1; ?>&search=<?php echo urlencode($search); ?>" title="Previous page" style="padding: 0 1rem;">← Prev</a>
+        <?php endif; ?>
 
-<div style="
-display:flex;
-justify-content:center;
-gap:8px;
-margin-top:30px;
-flex-wrap:wrap;
-">
+        <?php for($i = 1; $i <= $totalPages; $i++): ?>
+            <a
+                class="page-link <?php echo ($i == $page) ? 'active' : ''; ?>"
+                href="?page=<?php echo $i; ?>&search=<?php echo urlencode($search); ?>">
+                <?php echo $i; ?>
+            </a>
+        <?php endfor; ?>
 
-<?php if($page > 1): ?>
-
-<a
-class="btn btn-outline"
-href="?page=<?php echo $page-1; ?>&search=<?php echo urlencode($search); ?>">
-← Previous
-</a>
-
+        <?php if($page < $totalPages): ?>
+            <a class="page-link" href="?page=<?php echo $page + 1; ?>&search=<?php echo urlencode($search); ?>" title="Next page" style="padding: 0 1rem;">Next →</a>
+        <?php endif; ?>
+    </div>
 <?php endif; ?>
-
-<?php for($i=1;$i<=$totalPages;$i++): ?>
-
-<a
-class="btn <?php echo ($i==$page)?'':'btn-outline'; ?>"
-style="<?php echo ($i==$page)?'background:#2563eb;color:white;':''; ?>"
-href="?page=<?php echo $i; ?>&search=<?php echo urlencode($search); ?>">
-
-<?php echo $i; ?>
-
-</a>
-
-<?php endfor; ?>
-
-<?php if($page < $totalPages): ?>
-
-<a
-class="btn btn-outline"
-href="?page=<?php echo $page+1; ?>&search=<?php echo urlencode($search); ?>">
-Next →
-</a>
-
-<?php endif; ?>
-
-</div>
-
-<?php endif; ?>
-
-<!--  -->
-
 
 <?php require_once '../includes/footer.php'; ?>

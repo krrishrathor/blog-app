@@ -13,21 +13,31 @@ $base_url = '/blog-app';
     <title>PHP Blog App</title>
     <!-- Google Fonts: Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="<?php echo $base_url; ?>/css/style.css">
+    <link rel="stylesheet" href="<?php echo $base_url; ?>/css/style.css?v=<?php echo file_exists(__DIR__ . '/../css/style.css') ? filemtime(__DIR__ . '/../css/style.css') : time(); ?>">
 </head>
 <body>
     <div class="container">
         <header class="top-nav">
-            <h1><a href="<?php echo $base_url; ?>/index.php">My Blog</a></h1>
-            <nav class="nav-links">
-                <?php if(isset($_SESSION['user'])): ?>
-                    <span style="margin-right: 1rem; color: var(--text-muted);">Hi, <?php echo htmlspecialchars($_SESSION['user']); ?></span>
+            <div style="display: flex; align-items: center; gap: 2rem;">
+                <h1><a href="<?php echo $base_url; ?>/index.php"><span class="logo-dot"></span>My Blog</a></h1>
+                <nav class="nav-links" style="display: flex; align-items: center; gap: 1.25rem;">
                     <a href="<?php echo $base_url; ?>/index.php">Dashboard</a>
                     <a href="<?php echo $base_url; ?>/posts/view.php">All Posts</a>
-                    <a href="<?php echo $base_url; ?>/auth/logout.php" class="btn btn-outline" style="margin-left: 1rem;">Logout</a>
+                </nav>
+            </div>
+            <nav class="nav-links" style="display: flex; align-items: center; gap: 0.85rem;">
+                <?php if(isset($_SESSION['user'])): ?>
+                    <span style="color: var(--text-main); font-weight: 500; display: inline-flex; align-items: center; gap: 0.35rem;">
+                        Hi, <?php echo htmlspecialchars($_SESSION['user']); ?>
+                        <?php if(isset($_SESSION['role'])): ?>
+                            <span style="color: var(--text-muted);">:</span>
+                            <span style="color: var(--primary); font-weight: 600;"><?php echo htmlspecialchars($_SESSION['role']); ?></span>
+                        <?php endif; ?>
+                    </span>
+                    <a href="<?php echo $base_url; ?>/auth/logout.php" class="btn btn-outline" style="padding: 0.4rem 0.85rem; font-size: 0.85rem; margin-left: 0.25rem;">Logout</a>
                 <?php else: ?>
                     <a href="<?php echo $base_url; ?>/auth/login.php">Login</a>
-                    <a href="<?php echo $base_url; ?>/auth/register.php" class="btn">Register</a>
+                    <a href="<?php echo $base_url; ?>/auth/register.php" class="btn" style="padding: 0.45rem 1rem;">Register</a>
                 <?php endif; ?>
             </nav>
         </header>

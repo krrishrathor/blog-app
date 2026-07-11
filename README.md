@@ -2,25 +2,49 @@
 
 ## Overview
 
-A simple PHP and MySQL web application that allows users to register, log in, and perform CRUD operations on blog posts.
+A secure and responsive **Blog Management System** built using **PHP** and **MySQL**. The application allows users to register, log in, and manage blog posts through a complete CRUD interface while implementing security best practices such as password hashing, prepared statements, server-side validation, and role-based access control.
 
-## Features
 
-* User Registration
-* User Login
-* Password Hashing
-* Session Management
-* Create Blog Posts
-* View Blog Posts
-* Edit Blog Posts
-* Delete Blog Posts
+## 🚀 Features
+
+### 🔐 Authentication
+- User Registration
+- User Login & Logout
+- Password Hashing using `password_hash()`
+- Password Verification using `password_verify()`
+- Session-based Authentication
+
+### 📝 Blog Management
+- Create Posts
+- Read/View Posts
+- Update Existing Posts
+- Delete Posts (Admin Only)
+
+### 🔍 Search & Navigation
+- Search posts by title or content
+- Pagination for efficient browsing
+- Responsive and clean user interface
+
+### 🛡️ Security Enhancements
+- MySQLi Prepared Statements (SQL Injection Prevention)
+- Server-side Form Validation
+- HTML5 Client-side Validation
+- XSS Protection using `htmlspecialchars()`
+- Role-Based Access Control (Admin & Editor)
+
+### 💻 User Experience
+- Responsive design
+- Search result counter
+- Pagination controls
+- Delete confirmation dialog
+- Friendly success and error messages
 
 ## Technologies Used
-
 * PHP
 * MySQL
 * XAMPP
-* HTML
+* HTML5
+* CSS3
 * Git
 * GitHub
 
@@ -33,6 +57,7 @@ A simple PHP and MySQL web application that allows users to register, log in, an
 | id       | INT          |
 | username | VARCHAR(100) |
 | password | VARCHAR(255) |
+| role     | VARCHAR(20)  |
 
 ### Posts
 

@@ -2,6 +2,12 @@
 
 session_start();
 
+if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
+    $_SESSION['error'] = "You do not have permission to delete posts.";
+    header("Location: view.php");
+    exit();
+}
+
 if(!isset($_SESSION['user'])){
     header("Location: ../auth/login.php");
     exit();
